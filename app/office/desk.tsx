@@ -1,6 +1,6 @@
 "use client";
 import { CardPreview } from "../greeting";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Mail } from "../art";
 import { postName, kinds, dateText, type Letter } from "../shared";
 type Data = {
@@ -45,6 +45,16 @@ export default function Desk({ credential }: { credential: string }) {
     void request();
   }, []);
   const letter = data?.letters.find((l) => l.id === selected);
+  const list = useRef<HTMLDivElement>(null);
+  const positions = useRef([0, 0]);
+  const [scrolled, setScrolled] = useState(false);
+  const showingList = !!data && !letter;
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    el.scrollTop = positions.current[tab];
+    setScrolled(el.scrollTop > 40);
+  }, [tab, showingList]);
   const dirty = !!letter && !letter.sent && body !== (letter.answer || "");
   useEffect(() => {
     if (!dirty) return;
@@ -198,14 +208,35 @@ export default function Desk({ credential }: { credential: string }) {
               刷新
             </button>
           </div>
-          <p className="hint">
-            {tab
-              ? "点开卡片可以对照原信查看回信。"
-              : (data.locked.next
-                  ? "下一封将在 " + dateText(data.locked.next) + " 解锁。"
-                  : "") + "点开一封来信，在正文下方给对方写回信。"}
-          </p>
-          {tab === 1 && <CommonInbox />}
+          {!!visible?.length && (
+            <div className="row browse">
+              <p className="hint">
+                {tab
+                  ? "点开回信，对照原信阅读。"
+                  : data.locked.next
+                    ? "下封解锁时间 " + data.locked.next
+                    : "点开来信即可写回信。"}
+              </p>
+              <button
+                className="backTop"
+                style={{ visibility: scrolled ? "visible" : "hidden" }}
+                onClick={() => {
+                  const el = list.current;
+                  if (el) {
+                    el.scrollTop = 0;
+                    el.focus({ preventScroll: true });
+                  }
+                }}
+              >
+                回到顶部
+              </button>
+            </div>
+          )}
+          {!visible?.length && !tab && data.locked.next && (
+            <p className="hint">
+              下一封将在 {dateText(data.locked.next)} 解锁。
+            </p>
+          )}
           {!visible?.length && (
             <p className="blank">
               {tab
@@ -213,34 +244,51 @@ export default function Desk({ credential }: { credential: string }) {
                 : "还没有到达的信。"}
             </p>
           )}
-          {visible?.map((l) => (
-            <button
-              className="entry"
-              key={l.id}
-              disabled={busy}
-              onClick={() => read(l)}
+          {!!visible?.length && (
+            <div
+              key={tab}
+              ref={list}
+              role="region"
+              tabIndex={0}
+              aria-label={tab ? "我的回信列表" : "收信箱列表"}
+              className="mailList"
+              onScroll={(e) => {
+                const top = e.currentTarget.scrollTop;
+                positions.current[tab] = top;
+                setScrolled(top > 40);
+              }}
             >
-              <Mail color={kinds[l.kind][2]} />
-              <div>
-                <small className={l.opened ? "" : "unread"}>
-                  {l.delivery} ·{" "}
-                  {l.sent
-                    ? "已回信"
-                    : l.answer
-                      ? "草稿"
-                      : l.opened
-                        ? "已读"
-                        : "未读"}
-                </small>
-                <strong>
-                  {l.sender || "匿名朋友"} · {kinds[l.kind][0]}
-                </strong>
-                {tab || l.opened ? (
-                  <span>{tab ? l.answer : l.message}</span>
-                ) : null}
-              </div>
-            </button>
-          ))}
+              {visible.map((l) => (
+                <button
+                  className="entry"
+                  key={l.id}
+                  disabled={busy}
+                  onClick={() => read(l)}
+                >
+                  <Mail color={kinds[l.kind][2]} />
+                  <div>
+                    <small className={l.opened ? "" : "unread"}>
+                      {l.delivery} ·{" "}
+                      {l.sent
+                        ? "已回信"
+                        : l.answer
+                          ? "草稿"
+                          : l.opened
+                            ? "已读"
+                            : "未读"}
+                    </small>
+                    <strong>
+                      {l.sender || "匿名朋友"} · {kinds[l.kind][0]}
+                    </strong>
+                    {tab || l.opened ? (
+                      <span>{tab ? l.answer : l.message}</span>
+                    ) : null}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === 1 && <CommonInbox />}
         </>
       )}
       {err && (
