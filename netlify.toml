@@ -26,6 +26,8 @@
 [[headers]]
   for = "/*"
   [headers.values]
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Cross-Origin-Resource-Policy = "same-origin"
     Referrer-Policy = "no-referrer"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
