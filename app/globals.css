@@ -535,13 +535,117 @@ input[type="checkbox"] {
   width: min(92%, 620px);
   max-height: none;
 }
+.office .paper:has(.mailList) {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: auto;
+}
+.office .paper:has(.mailList) > :not(.mailList) {
+  flex: none;
+}
+.office .browse {
+  min-height: 42px;
+}
+.office .browse .hint {
+  margin: 6px 0;
+}
+.office .backTop {
+  flex: none;
+  min-height: 38px;
+  color: #97353f;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.office .mailList {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: #ac725a #f9e7c4;
+  padding: 6px;
+  margin: 0 -6px;
+  scroll-padding: 6px;
+}
+.office .mailList:focus-visible {
+  outline: 2px solid #a96741;
+  outline-offset: 1px;
+}
 .office .entry {
   width: 100%;
-  margin: 12px 0;
+  margin: 0;
+  padding: 9px 12px;
+  line-height: 1.35;
+  gap: 12px;
+}
+.office .entry span {
+  margin-top: 2px;
 }
 .office .entry small {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 2px;
+}
+.office .entry + .entry {
+  margin-top: 8px;
+}
+.office .entry .mail {
+  width: 44px;
+}
+.office .entry strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.office .paper:has(.mailList) h2 {
+  margin: 12px 0 0;
+}
+.office .paper:has(.mailList) .tabs {
+  margin: 14px 0 10px;
+}
+.office .paper .common {
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-bottom: 0;
+}
+.office .common .hint {
+  margin: 0 0 6px;
+}
+@media (max-width: 640px) {
+  .office:has(.mailList) {
+    padding: 3dvh 0;
+  }
+  .office .paper:has(.mailList) {
+    max-height: 94dvh;
+    padding: 18px 16px;
+  }
+  .office .paper:has(.mailList) h2 {
+    margin-top: 6px;
+  }
+  .office .paper:has(.mailList) .tabs {
+    margin: 10px 0 6px;
+  }
+  .office .entry .mail {
+    width: 36px;
+  }
+  .office .entry {
+    gap: 9px;
+    padding: 8px 10px;
+  }
+}
+@media (max-height: 600px), (max-width: 340px) {
+  .office .paper:has(.mailList) {
+    max-height: none;
+    overflow: visible;
+  }
+  .office .mailList {
+    max-height: 55vh;
+    max-height: 55dvh;
+    overscroll-behavior-y: auto;
+  }
 }
 .office .hint {
   margin: 12px 0;
