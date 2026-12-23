@@ -45,11 +45,14 @@ export default function Desk({ credential }: { credential: string }) {
     void request();
   }, []);
   const letter = data?.letters.find((l) => l.id === selected);
+  const title = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const positions = useRef([0, 0]);
   const [scrolled, setScrolled] = useState(false);
   const showingList = !!data && !letter;
   useLayoutEffect(() => {
+    const paper = title.current?.closest(".paper");
+    if (paper) paper.scrollTop = 0;
     const el = list.current;
     if (!el) return;
     el.scrollTop = positions.current[tab];
@@ -105,7 +108,7 @@ export default function Desk({ credential }: { credential: string }) {
   const visible = data?.letters.filter((l) => !tab || l.answer);
   return (
     <>
-      <h2>{postName}的邮局</h2>
+      <h2 ref={title}>{postName}的邮局</h2>
       <div className="tabs">
         {["收信箱", "我的回信"].map((t, i) => (
           <button
