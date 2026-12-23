@@ -1,0 +1,32 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[template.environment]
+  POST_NAME = "公开昵称，1 到 8 个字，会出现在信纸和贺卡上"
+  OFFICE_PASSWORD = "私人站主口令，请用密码管理器随机生成至少 20 位，不能与其他账号共用"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/office"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/office/"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
