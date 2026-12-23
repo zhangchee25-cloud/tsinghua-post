@@ -11,6 +11,8 @@ const json = (data, status = 200) =>
     headers: {
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 const fail = (status, error) => json({ error }, status);
@@ -128,6 +130,32 @@ async function office(store, data, today, now) {
   return inbox(store, today);
 }
 
+// Enforce the limit on actual bytes, including requests without Content-Length.
+async function readBytes(req, limit) {
+  if (Number(req.headers.get("content-length")) > limit) return null;
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const bytes = new Uint8Array(limit);
+  let offset = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value.byteLength > limit - offset) {
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      bytes.set(value, offset);
+      offset += value.byteLength;
+    }
+    return new TextDecoder("utf-8", { fatal: true }).decode(
+      bytes.subarray(0, offset),
+    );
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function handle(req, { store, password, now = Date.now() }) {
   try {
     const url = new URL(req.url);
@@ -137,7 +165,8 @@ export async function handle(req, { store, password, now = Date.now() }) {
       req.method !== "POST" ||
       req.headers.get("origin") !== url.origin ||
       req.headers.get("sec-fetch-site") === "cross-site" ||
-      req.headers.get("content-type")?.split(";")[0] !== "application/json"
+      req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+        "application/json"
     )
       return fail(403, "请从本邮局页面操作。");
     if (url.pathname === "/api/office") {
@@ -147,11 +176,16 @@ export async function handle(req, { store, password, now = Date.now() }) {
       )
         return fail(403, "仅限站主。");
     }
-    const text = await req.text();
-    if (text.length > 12000) return fail(413, "内容太长。");
     let data;
     try {
+      const text = await readBytes(
+        req,
+        url.pathname === "/api/reply" ? 512 : 12000,
+      );
+      if (text === null) return fail(413, "内容太长。");
       data = JSON.parse(text);
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        return fail(400, "无效请求。");
     } catch {
       return fail(400, "无效内容。");
     }
