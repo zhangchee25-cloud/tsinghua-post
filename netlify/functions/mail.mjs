@@ -1,17 +1,11 @@
-import { getStore } from "@netlify/blobs";
-import { handle } from "../../server/mail.mjs";
+import { endpoint, guardOffice } from "../../server/netlify.mjs";
 
 export const config = {
-  path: "/api/:action",
+  path: "/api/office",
   rateLimit: {
     windowSize: 60,
-    windowLimit: 100,
+    windowLimit: 60,
     aggregateBy: ["ip", "domain"],
   },
 };
-export default async function mail(req, context) {
-  const production = context.deploy.context === "production";
-  const name = production ? "yuanpost" : "preview-" + context.deploy.id;
-  const store = getStore({ name, consistency: "strong" });
-  return handle(req, { store, password: process.env.OFFICE_PASSWORD });
-}
+export default guardOffice(endpoint("/api/office"));
