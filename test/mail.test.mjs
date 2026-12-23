@@ -125,3 +125,70 @@ test("站主认证、来源、凭证、输入校验及站点隔离", async (t) =
   const other = await setup(t);
   await other("reply", { ticket }, { status: 404 });
 });
+
+test("拒绝异常格式与超限请求，保留合法的长中文来信", async (t) => {
+  const call = await setup(t);
+  for (const data of [null, true, [], "x"])
+    await call("post", data, { status: 400 });
+  await call("post", example(), {
+    headers: { "Sec-Fetch-Site": "cross-site" },
+    status: 403,
+  });
+  await call("post", example(), {
+    headers: { "Content-Type": "text/plain" },
+    status: 403,
+  });
+  await call(
+    "post",
+    { ...example(), extra: "多".repeat(4100) },
+    { status: 413 },
+  );
+  await call(
+    "reply",
+    { ticket: code(), extra: "a".repeat(512) },
+    { status: 413 },
+  );
+  assert.equal((await call("office", { op: "inbox" })).letters.length, 0);
+  await call("post", { ...example(), message: "信".repeat(1200) });
+});
+
+test("站主口令连续失败后只对该来源短暂限流", async () => {
+  const { guardOffice } = await import("../server/netlify.mjs");
+  let now = 0;
+  const check = guardOffice(
+    async () => new Response(null, { status: 403 }),
+    () => now,
+  );
+  const source = { ip: "192.0.2.1" };
+  for (let i = 0; i < 8; i++)
+    assert.equal((await check(null, source)).status, 403);
+  const limited = await check(null, source);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "60");
+  assert.equal((await check(null, { ip: "192.0.2.2" })).status, 403);
+  now += 60000;
+  assert.equal((await check(null, source)).status, 403);
+});
+
+test("每个函数仅处理自己的路由，私信数据不缓存", async () => {
+  for (const [name, path] of [
+    ["mail", "office"],
+    ["post", "post"],
+    ["reply", "reply"],
+  ]) {
+    const mod = await import("../netlify/functions/" + name + ".mjs");
+    assert.equal(mod.config.path, "/api/" + path);
+    const r = await mod.default(new Request(origin + "/other"), {});
+    assert.equal(r.status, 404);
+  }
+  const r = await handle(
+    new Request(origin + "/api/office", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: "{}",
+    }),
+    { password },
+  );
+  assert.equal(r.status, 403);
+  assert.match(r.headers.get("cache-control"), /no-store/);
+});
