@@ -523,25 +523,17 @@ input[type="checkbox"] {
   color: #993345;
 }
 .office {
-  overflow: auto;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 6vh 0;
   background-attachment: fixed;
-  min-height: 100dvh;
 }
-.office .paper {
+.office > .paper {
   width: min(92%, 620px);
-  max-height: none;
 }
 .office .paper:has(.mailList) {
   display: flex;
   flex-direction: column;
-  max-height: 88vh;
-  max-height: 88dvh;
-  overflow: auto;
-  overscroll-behavior: auto;
 }
 .office .paper:has(.mailList) > :not(.mailList) {
   flex: none;
@@ -563,7 +555,6 @@ input[type="checkbox"] {
 .office .mailList {
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
   scrollbar-color: #ac725a #f9e7c4;
   padding: 6px;
@@ -615,11 +606,7 @@ input[type="checkbox"] {
   margin: 0 0 6px;
 }
 @media (max-width: 640px) {
-  .office:has(.mailList) {
-    padding: 3dvh 0;
-  }
   .office .paper:has(.mailList) {
-    max-height: 94dvh;
     padding: 18px 16px;
   }
   .office .paper:has(.mailList) h2 {
@@ -637,14 +624,10 @@ input[type="checkbox"] {
   }
 }
 @media (max-height: 600px), (max-width: 340px) {
-  .office .paper:has(.mailList) {
-    max-height: none;
-    overflow: visible;
-  }
   .office .mailList {
+    flex: none;
     max-height: 55vh;
     max-height: 55dvh;
-    overscroll-behavior-y: auto;
   }
 }
 .office .hint {
@@ -1020,16 +1003,12 @@ footer > button {
 }
 
 /* Keep the owner's preview independent of the editor's scroll position. */
-html:has(.cardDialog[open]) {
-  overflow: hidden;
-}
 .office .cardDialog {
   width: min(96vw, 660px);
   max-width: none;
   padding: 12px 20px 18px;
   height: min(96vh, 1040px);
   height: min(96dvh, 1040px);
-  max-height: calc(100% - 10px);
   margin: auto;
   overscroll-behavior: contain;
 }
@@ -1050,7 +1029,7 @@ html:has(.cardDialog[open]) {
 .cardDialog .greeting {
   width: 100%;
   max-width: none;
-  min-height: min(220px, 60vh);
+  min-height: 310px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1076,7 +1055,6 @@ html:has(.cardDialog[open]) {
   min-height: 0;
   flex: 1;
   overflow: auto;
-  overscroll-behavior: contain;
 }
 .cardScale {
   display: block;
@@ -1128,8 +1106,9 @@ html:has(.cardDialog[open]) {
     padding: 4px 10px;
   }
 }
-@media (max-height: 480px) and (orientation: landscape) {
+@media (max-height: 480px) and (min-width: 540px) and (orientation: landscape) {
   .cardDialog .greeting {
+    min-height: 205px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(190px, 40%);
     grid-template-rows: auto auto auto 1fr;
@@ -1149,5 +1128,77 @@ html:has(.cardDialog[open]) {
   .cardDialog .greeting .full {
     width: calc(100% - 10px);
     justify-self: center;
+  }
+}
+
+/* Panel height follows the part of the screen above the on-screen keyboard. */
+:root {
+  --visible-height: 100vh;
+  --visible-top: 0px;
+}
+@supports (height: 100dvh) {
+  :root {
+    --visible-height: 100dvh;
+  }
+}
+html:has(dialog.paper[open]) {
+  overflow: hidden;
+}
+dialog.paper:not(.flying) {
+  position: fixed;
+  top: var(--visible-top);
+  bottom: calc(100% - var(--visible-height) - var(--visible-top));
+  margin: auto;
+  max-height: calc(
+    var(--visible-height) - 2 *
+      max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom))
+  );
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.paper {
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-block: 18px;
+  scrollbar-color: #ac725a #f9e7c4;
+}
+.paper textarea {
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+}
+.paper .saved > .entry {
+  min-width: 0;
+}
+.paper .saved .tag {
+  flex: none;
+}
+@media (max-height: 550px) {
+  dialog.paper:not(.flying):not(.cardDialog) {
+    padding-block: 18px;
+  }
+  .paper .choices .mail {
+    max-height: 64px;
+  }
+}
+
+/* The outer panel can scroll even when its toolbar, list and footer cannot fit together. */
+.office {
+  --gutter: clamp(12px, 4vh, 48px);
+  padding-block: var(--gutter);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+.office > .paper,
+.office > .paper:has(.mailList) {
+  max-height: calc(var(--visible-height) - 2 * var(--gutter));
+  overflow-y: auto;
+  overscroll-behavior: auto;
+}
+.office .mailList:has(.entry:nth-child(2)) {
+  min-height: min(170px, 55vh);
+}
+@media (max-height: 600px), (max-width: 640px) {
+  .office {
+    --gutter: 12px;
   }
 }
